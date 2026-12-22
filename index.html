@@ -18,7 +18,11 @@ section,details{background:var(--card);border:1px solid var(--ln);border-radius:
 .chips{display:flex;flex-wrap:wrap;gap:6px}.date button{background:#ffffff26;color:#fff;border-color:#ffffff66;border-radius:20px}
 .date button.on,.date #load{background:#fff;color:#c2410c;font-weight:700}.date #load{width:100%}
 td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
-@media print{td:first-child,th:first-child{position:static}header button,.np{display:none}:root,[data-t=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#333;--ln:#ccc}.w{overflow:visible;border:0}table{font-size:9px;white-space:normal}th,td{padding:3px}@page{size:A4 landscape;margin:8mm}}
+.ms{position:relative}.ms>button{width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop{position:absolute;z-index:20;left:0;right:0;min-width:190px;max-height:280px;overflow:auto;background:var(--card);border:1px solid var(--ac);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0004}
+.pop label{display:flex;gap:8px;align-items:center;padding:9px 6px;color:var(--tx);font-size:14px}.pop input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
+:root{--warn:#f6cdcd}[data-t=dark]{--warn:#5e2d34}td.w1,td.w1:first-child{background:var(--warn)}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}:root,[data-t=dark]{--warn:#f6cdcd}td.w1:first-child{background:var(--warn)}td:first-child,th:first-child{position:static}header button,.np{display:none}:root,[data-t=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#333;--ln:#ccc}.w{overflow:visible;border:0}table{font-size:9px;white-space:normal}th,td{padding:3px}@page{size:A4 landscape;margin:8mm}}
 </style></head><body>
 <header><h1>🔥 Presensi Furnace</h1><button id="th">🌓</button><button onclick="print()">🖨️ PDF</button></header>
 <main>
@@ -27,12 +31,11 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
 <div class="range"><label>Dari tanggal<input type="date" id="from"></label><span>➜</span><label>Sampai tanggal<input type="date" id="to"></label></div>
 <button class="on" id="load">⟳ Muat data</button></section>
 <section><h2>👷 Karyawan &amp; shift</h2><div class="f">
-<label class="wide">Nama<input id="name" list="names" placeholder="🔍 Cari nama"><datalist id="names"></datalist></label>
-<label>Shift/Regu<select id="crew"><option value="">Semua</option><option>1</option><option>2</option><option>3</option><option>4</option><option>Steady</option></select></label>
-<label>Jam kerja<select id="code"><option value="">Semua</option><option value="A">Pagi 07–15</option><option value="B">Sore 15–23</option><option value="C">Malam 23–07</option><option value="SD">Steady Day</option></select></label></div></section>
+<div class="wide"><label>Nama</label><div class="ms" id="name"></div></div><div><label>Shift/Regu</label><div class="ms" id="crew"></div></div><div><label>Jam kerja</label><div class="ms" id="code"></div></div></div></section>
 <section><h2>⏱️ Kehadiran</h2><div class="f">
-<label class="wide">Status<select id="st"></select></label>
+<div class="wide"><label>Status</label><div class="ms" id="st"></div></div>
 <label class="wide">Telat minimal (menit)<input type="number" id="min" min="0" value="0"></label></div></section>
+<section><h2>🚩 Batas peringatan</h2><div class="f"><label>Total telat lebih dari<input id="lt" class="lim" placeholder="mis. 01:30"></label><label>Total pulang awal lebih dari<input id="le" class="lim" placeholder="mis. 02:00"></label><label class="wide">Rata-rata telat/hari lebih dari<input id="la" class="lim" placeholder="mis. 00:10"></label></div><small>Format jam:menit, atau angka menit. Kosong = tidak dipakai.</small></section>
 <details><summary>⚙️ Pengaturan perhitungan</summary><div class="f">
 <label>Aturan Steady Day<select id="flex"><option value="">Jam tetap</option><option value="1">Fleksibel (8 jam + 1 istirahat)</option></select></label>
 <label>Toleransi telat (menit)<input type="number" id="tol" value="0"></label>
@@ -49,7 +52,24 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'
 const ST={'':'Semua',in:'Masuk',late:'Telat',early:'Pulang awal',abs:'Tidak masuk',oti:'Lembur masuk',oto:'Lembur pulang',off:'Masuk saat off/libur',miss:'Absen tidak lengkap'};
 const HRS={A:'07:00-15:00',B:'15:00-23:00',C:'23:00-07:00',SD:'07:30-16:30'};
 let D=null,tab=0,sort=null;
-$('st').innerHTML=Object.entries(ST).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+const sel={},opts={};
+const label=i=>[...sel[i]].map(v=>opts[i][v]||v).join(', ')||'Semua';
+function multi(i,o,search){
+ opts[i]=o;sel[i]||=new Set();const el=$(i);
+ el.innerHTML=`<button type="button">▾</button><div class="pop" hidden>${search?'<input placeholder="🔍 Cari nama">':''}<button type="button" data-clear>Hapus pilihan</button>${Object.entries(o).map(([v,t])=>`<label><input type="checkbox" value="${esc(v)}"${sel[i].has(v)?' checked':''}>${esc(t)}</label>`).join('')}</div>`;
+ const b=el.firstChild,pop=el.lastChild,show=()=>b.textContent=label(i)+' ▾';show();
+ b.onclick=()=>pop.hidden=!pop.hidden;
+ pop.onchange=e=>{const c=e.target;if(c.type!='checkbox')return;c.checked?sel[i].add(c.value):sel[i].delete(c.value);show();render()};
+ pop.oninput=e=>{if(e.target.type=='checkbox')return;const q=e.target.value.toLowerCase();pop.querySelectorAll('label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none')};
+ pop.querySelector('[data-clear]').onclick=()=>{set(i);render()};
+}
+function set(i,...v){sel[i]=new Set(v.filter(Boolean));$(i).querySelectorAll('[type=checkbox]').forEach(c=>c.checked=sel[i].has(c.value));$(i).firstChild.textContent=label(i)+' ▾'}
+document.addEventListener('click',e=>document.querySelectorAll('.ms').forEach(m=>{if(!m.contains(e.target))m.lastChild.hidden=true}));
+multi('st',Object.fromEntries(Object.entries(ST).slice(1)));
+multi('crew',{1:'Shift 1',2:'Shift 2',3:'Shift 3',4:'Shift 4',Steady:'Steady Day'});
+multi('code',{A:'Pagi 07–15',B:'Sore 15–23',C:'Malam 23–07',SD:'Steady Day'});
+multi('name',{},1);
+const limit=i=>{const t=$(i).value.trim(),m=t.match(/^(\d+):(\d\d)$/);return m?m[1]*60+ +m[2]:t&&!isNaN(t)?+t:Infinity};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now=new Date();
 $('to').value=iso(now);$('from').value=iso(new Date(now.getFullYear(),now.getMonth(),1));
 const ms=s=>Date.parse(s.slice(0,16).replace(' ','T')+'Z'),mn=s=>{const[h,m]=s.split(':');return h*60+ +m},hm=s=>s?s.slice(11,16):'-';
@@ -94,32 +114,37 @@ function build(){
 }
 function render(all){
  if(!D)return;
- const v=i=>$(i).value,q=v('name').toLowerCase(),min=+v('min');
- const base=build().filter(x=>(!v('crew')||x.crew==v('crew'))&&(!v('code')||x.code==v('code'))&&x.name.toLowerCase().includes(q)&&(!min||x.late>=min));
- const rows=base.filter(x=>!v('st')||x.f[v('st')]);
+ const v=i=>$(i).value,min=+v('min'),has=(i,x)=>!sel[i].size||sel[i].has(x);
+ const scope=build().filter(x=>has('crew',x.crew)&&has('code',x.code)&&has('name',x.name));
+ const base=scope.filter(x=>!min||x.late>=min);
+ const rows=base.filter(x=>!sel.st.size||[...sel.st].some(k=>x.f[k]));
+ const sum={};scope.forEach(x=>{const p=sum[x.name]||={late:0,early:0,days:0};p.late+=x.late;p.early+=x.early;p.days+=x.f.in||0});
+ const flags={};for(const[n,p]of Object.entries(sum)){p.avg=p.days?Math.round(p.late/p.days):0;flags[n]=[p.late>limit('lt'),p.early>limit('le'),p.avg>limit('la')]}
  $('kpi').innerHTML=Object.keys(ST).slice(1).map(k=>`<div class="k" data-s="${k}">${ST[k]}<b>${base.filter(x=>x.f[k]).length}</b></div>`).join('');
- $('info').textContent=`Periode ${v('from')} s/d ${v('to')} · data presensi terakhir ${D.last} · Status: ${ST[v('st')]} · Steady Day: ${v('flex')?'fleksibel':'jam tetap'}`;
+ $('info').textContent=`Periode ${v('from')} s/d ${v('to')} · data presensi terakhir ${D.last} · Status: ${label('st')} · Ditandai merah: ${Object.values(flags).filter(f=>f.includes(true)).length} orang · Steady Day: ${v('flex')?'fleksibel':'jam tetap'}`;
  let head,body;
  if(!tab){
-  head=['Nama','NIP','Shift',...Object.values(ST).slice(1),'Total telat','Total pulang awal'];
+  head=['Nama','NIP','Shift',...Object.values(ST).slice(1),'Total telat','Total pulang awal','Rata-rata telat/hari'];
   const g={};rows.forEach(x=>(g[x.name]||=[]).push(x));
-  body=Object.values(g).map(a=>[a[0].name,a[0].nip,a[a.length-1].crew,...Object.keys(ST).slice(1).map(k=>a.filter(x=>x.f[k]).length),...['late','early'].map(k=>a.reduce((s,x)=>s+x[k],0))]);
+  body=Object.values(g).map(a=>[a[0].name,a[0].nip,a[a.length-1].crew,...Object.keys(ST).slice(1).map(k=>a.filter(x=>x.f[k]).length),...['late','early','avg'].map(k=>sum[a[0].name][k])]);
  }else{
   head=['Nama','Tanggal','Shift','Kode','Jam kerja','Masuk','Pulang','Telat','Pulang awal','Lembur masuk','Lembur pulang','Keterangan'];
   body=rows.map(x=>[x.name,x.d,x.crew,x.code,x.hours,hm(x.ci),hm(x.co),x.late,x.early,x.oti,x.oto,Object.keys(x.f).map(k=>ST[k]).join(', ')]);
  }
  if(sort){const[i,dir]=sort;body.sort((a,b)=>dir*String(a[i]).localeCompare(String(b[i]),'id',{numeric:true}))}
- const isDur=i=>tab?i>=7&&i<=10:i>=head.length-2;
+ const isDur=i=>tab?i>=7&&i<=10:i>=head.length-3;
  $('tb').innerHTML='<tr>'+head.map((h,i)=>`<th data-i="${i}">${h}</th>`).join('')+'</tr>'+body.slice(0,all?1e9:500).map(r=>'<tr>'+r.map((c,i)=>{
   const k=!tab&&i>2&&!isDur(i)?Object.keys(ST)[i-2]:!tab&&!i?'all':'';
-  return`<td${k?` class="c" data-n="${esc(r[0])}" data-s="${k=='all'?'':k}"`:''}>${esc(isDur(i)?dur(c):c)}</td>`}).join('')+'</tr>').join('')+(!all&&body.length>500?'<tr><td colspan="12">500 baris pertama ditampilkan; persempit filter. PDF memuat semua.</td></tr>':'')+(body.length?'':'<tr><td>Tidak ada data</td></tr>');
+  const f=flags[r[0]],warn=!i?f&&f.includes(true):!tab&&f&&isDur(i)&&f[i-head.length+3];
+  const cls=(k?'c ':'')+(warn?'w1':'');
+  return`<td class="${cls}"${k?` data-n="${esc(r[0])}" data-s="${k=='all'?'':k}"`:''}>${esc(isDur(i)?dur(c):c)}</td>`}).join('')+'</tr>').join('')+(!all&&body.length>500?'<tr><td colspan="12">500 baris pertama ditampilkan; persempit filter. PDF memuat semua.</td></tr>':'')+(body.length?'':'<tr><td>Tidak ada data</td></tr>');
 }
 async function load(){
  $('info').textContent='⏳ Memuat data…';
  try{
   const j=await(await fetch(API+'?'+new URLSearchParams({from:$('from').value,to:$('to').value,key:$('key').value}))).json();
   if(j.error)throw Error(j.error);
-  D=j;$('names').innerHTML=[...new Set(j.rows.map(r=>r[1]))].sort().map(n=>`<option value="${esc(n)}">`).join('');render();
+  D=j;multi('name',Object.fromEntries([...new Set(j.rows.map(r=>r[1]))].sort().map(n=>[n,n])),1);render();
  }catch(e){$('info').textContent='Gagal memuat: '+e.message+'. Pastikan Code.gs sudah di-deploy (akses: Siapa saja).'}
 }
 const setTab=t=>{tab=t;sort=null;$('t0').className=t?'':'on';$('t1').className=t?'on':'';render()};
@@ -128,14 +153,15 @@ $('pre').onclick=e=>{const p=e.target.dataset.p;if(!p)return;const n=new Date(),
 let a=n,b=n;if(p=='week')a=new Date(y,m,n.getDate()-6);if(p=='month')a=new Date(y,m,1);if(p=='prev'){a=new Date(y,m-1,1);b=new Date(y,m,0)}
 $('from').value=iso(a);$('to').value=iso(b);chip(p);load()};
 $('load').onclick=load;$('from').onchange=$('to').onchange=()=>{chip();load()};
-['crew','code','name','min','st','flex','tol','ot'].forEach(i=>$(i).oninput=()=>render());
+['min','flex','tol','ot'].forEach(i=>$(i).oninput=()=>render());
 $('t0').onclick=()=>setTab(0);$('t1').onclick=()=>setTab(1);
-$('rs').onclick=()=>{['crew','code','name','st'].forEach(i=>$(i).value='');$('min').value=0;render()};
-$('kpi').onclick=e=>{const k=e.target.closest('.k');if(k){$('st').value=k.dataset.s;setTab(1)}};
-$('tb').onclick=e=>{const h=e.target.dataset;if(h.i){sort=[+h.i,sort&&sort[0]==h.i?-sort[1]:1];render()}else if(h.n){$('name').value=h.n;$('st').value=h.s;setTab(1)}};
+$('rs').onclick=()=>{['crew','code','name','st'].forEach(i=>set(i));$('min').value=0;render()};
+$('kpi').onclick=e=>{const k=e.target.closest('.k');if(k){set('st',k.dataset.s);setTab(1)}};
+$('tb').onclick=e=>{const h=e.target.dataset;if(h.i){sort=[+h.i,sort&&sort[0]==h.i?-sort[1]:1];render()}else if(h.n){set('name',h.n);set('st',h.s);setTab(1)}};
 const theme=t=>{document.documentElement.dataset.t=t;try{localStorage.t=t}catch(e){}};
 $('th').onclick=()=>theme(document.documentElement.dataset.t=='dark'?'light':'dark');
 try{theme(localStorage.t||'light')}catch(e){}
+['lt','le','la'].forEach(i=>{try{$(i).value=localStorage[i]||''}catch(e){}$(i).oninput=()=>{try{localStorage[i]=$(i).value}catch(e){}render()}});
 onbeforeprint=()=>render(true);onafterprint=()=>render();
 load();
 </script></body></html>
