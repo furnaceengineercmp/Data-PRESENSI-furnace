@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Presensi Furnace</title><style>
+:root{--bg:#f3f5f9;--card:#fff;--tx:#172033;--mut:#65708a;--ln:#e1e6ef;--ac:#e8630a}
+[data-t=dark]{--bg:#0f1420;--card:#19202f;--tx:#e8ecf4;--mut:#98a2b8;--ln:#2b3447}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif}
+header{display:flex;gap:8px;align-items:center;padding:14px;border-bottom:3px solid var(--ac);background:var(--card)}h1{font-size:18px;margin:0;flex:1}
+main{padding:12px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+label{font-size:12px;color:var(--mut)}input,select,button{width:100%;padding:8px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit}
+button{width:auto;cursor:pointer}button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.k{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px;cursor:pointer}.k b{display:block;font-size:24px}
+.w{overflow:auto;background:var(--card);border-radius:12px;border:1px solid var(--ln)}table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{padding:8px;border-bottom:1px solid var(--ln);text-align:left}th{color:var(--mut);cursor:pointer}td.c{cursor:pointer;color:var(--ac);font-weight:600}
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:12px}
+section,details{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px}h2,summary{font-size:14px;margin:0 0 10px;font-weight:700}details{grid-column:1/-1}summary{margin:0;cursor:pointer}details[open] summary{margin-bottom:10px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.wide{grid-column:1/-1}
+.date{background:linear-gradient(135deg,#f2790f,#c2410c);color:#fff;border:0}.date label{color:#fff;flex:1}
+.date input{display:block;background:#fff;color:#172033;color-scheme:light;border:0;font-weight:700;font-size:15px;min-height:44px;margin-top:4px}
+.range{display:flex;align-items:end;gap:6px;margin:10px 0}.range span{padding-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.date button{background:#ffffff26;color:#fff;border-color:#ffffff66;border-radius:20px}
+.date button.on,.date #load{background:#fff;color:#c2410c;font-weight:700}.date #load{width:100%}
+td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
+@media print{td:first-child,th:first-child{position:static}header button,.np{display:none}:root,[data-t=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#333;--ln:#ccc}.w{overflow:visible;border:0}table{font-size:9px;white-space:normal}th,td{padding:3px}@page{size:A4 landscape;margin:8mm}}
+</style></head><body>
+<header><h1>🔥 Presensi Furnace</h1><button id="th">🌓</button><button onclick="print()">🖨️ PDF</button></header>
+<main>
+<div class="np fl">
+<section class="date"><h2>📅 Periode</h2><div class="chips" id="pre"><button data-p="today">Hari ini</button><button data-p="week">7 hari</button><button data-p="month" class="on">Bulan ini</button><button data-p="prev">Bulan lalu</button></div>
+<div class="range"><label>Dari tanggal<input type="date" id="from"></label><span>➜</span><label>Sampai tanggal<input type="date" id="to"></label></div>
+<button class="on" id="load">⟳ Muat data</button></section>
+<section><h2>👷 Karyawan &amp; shift</h2><div class="f">
+<label class="wide">Nama<input id="name" list="names" placeholder="🔍 Cari nama"><datalist id="names"></datalist></label>
+<label>Shift/Regu<select id="crew"><option value="">Semua</option><option>1</option><option>2</option><option>3</option><option>4</option><option>Steady</option></select></label>
+<label>Jam kerja<select id="code"><option value="">Semua</option><option value="A">Pagi 07–15</option><option value="B">Sore 15–23</option><option value="C">Malam 23–07</option><option value="SD">Steady Day</option></select></label></div></section>
+<section><h2>⏱️ Kehadiran</h2><div class="f">
+<label class="wide">Status<select id="st"></select></label>
+<label class="wide">Telat minimal (menit)<input type="number" id="min" min="0" value="0"></label></div></section>
+<details><summary>⚙️ Pengaturan perhitungan</summary><div class="f">
+<label>Aturan Steady Day<select id="flex"><option value="">Jam tetap</option><option value="1">Fleksibel (8 jam + 1 istirahat)</option></select></label>
+<label>Toleransi telat (menit)<input type="number" id="tol" value="0"></label>
+<label>Lembur mulai (menit)<input type="number" id="ot" value="60"></label>
+<label>Kata sandi (opsional)<input type="password" id="key"></label></div></details>
+</div>
+<div id="info"></div><div class="g" id="kpi"></div>
+<p class="np"><button id="t0" class="on">Rekap karyawan</button> <button id="t1">Detail harian</button> <button id="rs">Reset filter</button></p>
+<div class="w"><table id="tb"></table></div>
+</main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbwe8q-LO3q8baxnrKvJxuJiYV-4tOFX-kuoTBP1m_au-hek6-4sDVD67oxcPA6hQIY/exec';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST={'':'Semua',in:'Masuk',late:'Telat',early:'Pulang awal',abs:'Tidak masuk',oti:'Lembur masuk',oto:'Lembur pulang',off:'Masuk saat off/libur',miss:'Absen tidak lengkap'};
+const HRS={A:'07:00-15:00',B:'15:00-23:00',C:'23:00-07:00',SD:'07:30-16:30'};
+let D=null,tab=0,sort=null;
+$('st').innerHTML=Object.entries(ST).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now=new Date();
+$('to').value=iso(now);$('from').value=iso(new Date(now.getFullYear(),now.getMonth(),1));
+const ms=s=>Date.parse(s.slice(0,16).replace(' ','T')+'Z'),mn=s=>{const[h,m]=s.split(':');return h*60+ +m},hm=s=>s?s.slice(11,16):'-';
+const p2=n=>String(n).padStart(2,'0'),dur=m=>m?p2(Math.floor(m/60))+':'+p2(m%60):'-';
+const crewOf=s=>/day|reg|steady/i.test(s)?'Steady':(String(s).match(/[1-4]/)||[''])[0];
+const hcCode=s=>/day|reg/i.test(s)?'SD':/\(M\)/.test(s)?'A':/\(A\)/.test(s)?'B':/\(N\)|night/i.test(s)?'C':'';
+
+function build(){
+ const from=$('from').value,to=$('to').value,tol=+$('tol').value,ot=+$('ot').value,flex=$('flex').value;
+ const emp={},res=[];
+ D.rows.forEach(r=>{const e=emp[r[1].toUpperCase()]||={nip:r[0],name:r[1],by:{},n:{}};e.by[r[2]]=r;const c=crewOf(r[5]);if(c)e.n[c]=(e.n[c]||0)+1});
+ const end=[to,D.last,iso(new Date(Date.now()-864e5))].sort()[0];
+ for(const[key,e]of Object.entries(emp)){
+  const base=Object.keys(e.n).sort((a,b)=>e.n[b]-e.n[a])[0]||'';
+  for(let t=ms(from);t<=ms(to);t+=864e5){
+   const d=new Date(t).toISOString().slice(0,10),r=e.by[d];
+   const sp=D.special.filter(s=>s.name==key&&(!s.from||d>=s.from)&&(!s.until||d<=s.until)).pop();
+   const crew=sp?crewOf(sp.moved&&sp.to?sp.to:sp.shift)||base:base;
+   const plan=crew=='Steady'?([0,6].includes(new Date(t).getUTCDay())||D.holidays[d]?'O':'SD'):(D.sched[crew]||{})[d]||'';
+   if(!r&&(plan=='O'||!plan||d>end))continue;
+   const hc=r?hcCode(r[5]):'',code=hc||plan;
+   const hours=sp&&/\d:\d\d\s*-\s*\d/.test(sp.hours)?sp.hours:HRS[code]||'';
+   const x={nip:e.nip,name:e.name,d,crew,code,hours,ci:r?r[3]:'',co:r?r[4]:'',f:{},late:0,early:0,oti:0,oto:0};
+   if(!r)x.f.abs=1;else{
+    x.f.in=1;if(!x.ci||!x.co)x.f.miss=1;
+    if(plan=='O'){x.f.off=1}
+    else if(hours){
+     let[s,z]=hours.split('-').map(v=>mn(v.trim()));if(z<=s)z+=1440;
+     const day=ms(d+' 00:00'),I=x.ci&&(ms(x.ci)-day)/6e4,O=x.co&&(ms(x.co)-day)/6e4;
+     if(flex&&code=='SD'){if(x.ci&&x.co){const g=O-I-(z-s);if(g<0)x.early=-g;else if(g>=ot)x.oto=g}}
+     else{
+      if(x.ci){if(I-s>tol)x.late=I-s;if(s-I>=ot)x.oti=s-I}
+      if(x.co){if(O<z)x.early=z-O;if(O-z>=ot)x.oto=O-z}
+     }
+     for(const k of['late','early','oti','oto'])if(x[k])x.f[k]=1;
+    }
+   }
+   res.push(x);
+  }
+ }
+ return res;
+}
+function render(all){
+ if(!D)return;
+ const v=i=>$(i).value,q=v('name').toLowerCase(),min=+v('min');
+ const base=build().filter(x=>(!v('crew')||x.crew==v('crew'))&&(!v('code')||x.code==v('code'))&&x.name.toLowerCase().includes(q)&&(!min||x.late>=min));
+ const rows=base.filter(x=>!v('st')||x.f[v('st')]);
+ $('kpi').innerHTML=Object.keys(ST).slice(1).map(k=>`<div class="k" data-s="${k}">${ST[k]}<b>${base.filter(x=>x.f[k]).length}</b></div>`).join('');
+ $('info').textContent=`Periode ${v('from')} s/d ${v('to')} · data presensi terakhir ${D.last} · Status: ${ST[v('st')]} · Steady Day: ${v('flex')?'fleksibel':'jam tetap'}`;
+ let head,body;
+ if(!tab){
+  head=['Nama','NIP','Shift',...Object.values(ST).slice(1),'Total telat','Total pulang awal'];
+  const g={};rows.forEach(x=>(g[x.name]||=[]).push(x));
+  body=Object.values(g).map(a=>[a[0].name,a[0].nip,a[a.length-1].crew,...Object.keys(ST).slice(1).map(k=>a.filter(x=>x.f[k]).length),...['late','early'].map(k=>a.reduce((s,x)=>s+x[k],0))]);
+ }else{
+  head=['Nama','Tanggal','Shift','Kode','Jam kerja','Masuk','Pulang','Telat','Pulang awal','Lembur masuk','Lembur pulang','Keterangan'];
+  body=rows.map(x=>[x.name,x.d,x.crew,x.code,x.hours,hm(x.ci),hm(x.co),x.late,x.early,x.oti,x.oto,Object.keys(x.f).map(k=>ST[k]).join(', ')]);
+ }
+ if(sort){const[i,dir]=sort;body.sort((a,b)=>dir*String(a[i]).localeCompare(String(b[i]),'id',{numeric:true}))}
+ const isDur=i=>tab?i>=7&&i<=10:i>=head.length-2;
+ $('tb').innerHTML='<tr>'+head.map((h,i)=>`<th data-i="${i}">${h}</th>`).join('')+'</tr>'+body.slice(0,all?1e9:500).map(r=>'<tr>'+r.map((c,i)=>{
+  const k=!tab&&i>2&&!isDur(i)?Object.keys(ST)[i-2]:!tab&&!i?'all':'';
+  return`<td${k?` class="c" data-n="${esc(r[0])}" data-s="${k=='all'?'':k}"`:''}>${esc(isDur(i)?dur(c):c)}</td>`}).join('')+'</tr>').join('')+(!all&&body.length>500?'<tr><td colspan="12">500 baris pertama ditampilkan; persempit filter. PDF memuat semua.</td></tr>':'')+(body.length?'':'<tr><td>Tidak ada data</td></tr>');
+}
+async function load(){
+ $('info').textContent='⏳ Memuat data…';
+ try{
+  const j=await(await fetch(API+'?'+new URLSearchParams({from:$('from').value,to:$('to').value,key:$('key').value}))).json();
+  if(j.error)throw Error(j.error);
+  D=j;$('names').innerHTML=[...new Set(j.rows.map(r=>r[1]))].sort().map(n=>`<option value="${esc(n)}">`).join('');render();
+ }catch(e){$('info').textContent='Gagal memuat: '+e.message+'. Pastikan Code.gs sudah di-deploy (akses: Siapa saja).'}
+}
+const setTab=t=>{tab=t;sort=null;$('t0').className=t?'':'on';$('t1').className=t?'on':'';render()};
+const chip=p=>[...$('pre').children].forEach(b=>b.className=b.dataset.p==p?'on':'');
+$('pre').onclick=e=>{const p=e.target.dataset.p;if(!p)return;const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+let a=n,b=n;if(p=='week')a=new Date(y,m,n.getDate()-6);if(p=='month')a=new Date(y,m,1);if(p=='prev'){a=new Date(y,m-1,1);b=new Date(y,m,0)}
+$('from').value=iso(a);$('to').value=iso(b);chip(p);load()};
+$('load').onclick=load;$('from').onchange=$('to').onchange=()=>{chip();load()};
+['crew','code','name','min','st','flex','tol','ot'].forEach(i=>$(i).oninput=()=>render());
+$('t0').onclick=()=>setTab(0);$('t1').onclick=()=>setTab(1);
+$('rs').onclick=()=>{['crew','code','name','st'].forEach(i=>$(i).value='');$('min').value=0;render()};
+$('kpi').onclick=e=>{const k=e.target.closest('.k');if(k){$('st').value=k.dataset.s;setTab(1)}};
+$('tb').onclick=e=>{const h=e.target.dataset;if(h.i){sort=[+h.i,sort&&sort[0]==h.i?-sort[1]:1];render()}else if(h.n){$('name').value=h.n;$('st').value=h.s;setTab(1)}};
+const theme=t=>{document.documentElement.dataset.t=t;try{localStorage.t=t}catch(e){}};
+$('th').onclick=()=>theme(document.documentElement.dataset.t=='dark'?'light':'dark');
+try{theme(localStorage.t||'light')}catch(e){}
+onbeforeprint=()=>render(true);onafterprint=()=>render();
+load();
+</script></body></html>
