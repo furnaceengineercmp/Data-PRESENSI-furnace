@@ -49,7 +49,7 @@ td:nth-child(-n+2),th:nth-child(-n+2){position:sticky;left:0;background:var(--ca
 <script>
 const API='https://script.google.com/macros/s/AKfycbwe8q-LO3q8baxnrKvJxuJiYV-4tOFX-kuoTBP1m_au-hek6-4sDVD67oxcPA6hQIY/exec';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const ST={'':'Semua',in:'Masuk',late:'Telat',early:'Pulang awal',abs:'Tidak masuk',oti:'Lembur masuk',oto:'Lembur pulang',off:'Masuk saat off/libur',miss:'Absen tidak lengkap'};
+const ST={'':'Semua',in:'Masuk',late:'Telat',early:'Pulang awal',abs:'Tidak ada presensi',oti:'Lembur masuk',oto:'Lembur pulang',off:'Masuk saat off/libur',miss:'Absen tidak lengkap'};
 const HRS={A:'07:00-15:00',B:'15:00-23:00',C:'23:00-07:00',SD:'07:30-16:30'};
 let D=null,tab=0,sort=null;
 const sel={},opts={};
@@ -74,23 +74,26 @@ const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now
 $('to').value=iso(now);$('from').value=iso(new Date(now.getFullYear(),now.getMonth(),1));
 const ms=s=>Date.parse((s+' 00:00').slice(0,16).replace(' ','T')+'Z'),mn=s=>{const[h,m]=s.split(':');return h*60+ +m},hm=s=>s?s.slice(11,16):'-';
 const p2=n=>String(n).padStart(2,'0'),dur=m=>m?p2(Math.floor(m/60))+':'+p2(m%60):'-';
-const crewOf=s=>/day|reg|steady/i.test(s)?'Steady':(String(s).match(/[1-4]/)||[''])[0];
+const crewOf=s=>/day|reg|steady|^sd$/i.test(s)?'Steady':(String(s).match(/[1-4]/)||[''])[0];
 const hcCode=s=>/day|reg/i.test(s)?'SD':/\(M\)/.test(s)?'A':/\(A\)/.test(s)?'B':/\(N\)|night/i.test(s)?'C':'';
 
 function build(){
  const from=$('from').value,to=$('to').value,tol=+$('tol').value,ot=+$('ot').value,flex=$('flex').value;
  const emp={},res=[];
- D.rows.forEach(r=>{const e=emp[r[1].toUpperCase()]||={nip:r[0],name:r[1],by:{},n:{}};e.by[r[2]]=r;const c=crewOf(r[5]);if(c)e.n[c]=(e.n[c]||0)+1});
+ const byName={};
+ D.master.forEach(([id,name,g])=>{const e={nip:id,name,by:{},crew:crewOf(g)};emp[id||name]=byName[name.toUpperCase()]=e});
+ D.rows.forEach(r=>{const k=r[1].toUpperCase(),e=emp[r[0]]||byName[k]||(emp[r[0]]=byName[k]={nip:r[0],name:r[1],by:{},crew:''});e.by[r[2]]=r});
  const end=[to,D.last,iso(new Date(Date.now()-864e5))].sort()[0];
- for(const[key,e]of Object.entries(emp)){
-  const base=Object.keys(e.n).sort((a,b)=>e.n[b]-e.n[a])[0]||'';
+ for(const e of Object.values(emp)){
+  const key=e.name.toUpperCase();
+  const base=e.crew;
   for(let t=ms(from);t<=ms(to);t+=864e5){
    const d=new Date(t).toISOString().slice(0,10),r=e.by[d];
    const sp=D.special.filter(s=>s.name==key&&(!s.from||d>=s.from)&&(!s.until||d<=s.until)).pop();
    const crew=sp?crewOf(sp.moved&&sp.to?sp.to:sp.shift)||base:base;
    const plan=crew=='Steady'?([0,6].includes(new Date(t).getUTCDay())||D.holidays[d]?'O':'SD'):(D.sched[crew]||{})[d]||'';
    if(!r&&(plan=='O'||!plan||d>end))continue;
-   const hc=r?hcCode(r[5]):'',code=hc||plan;
+   const hc=r?hcCode(r[5]):'',code=crew=='Steady'?'SD':/^[ABC]$/.test(hc)?hc:/^[ABC]$/.test(plan)?plan:hc;
    const hours=sp&&/\d:\d\d\s*-\s*\d/.test(sp.hours)?sp.hours:HRS[code]||'';
    const x={nip:e.nip,name:e.name,d,crew,code,hours,ci:r?r[3]:'',co:r?r[4]:'',f:{},late:0,early:0,oti:0,oto:0};
    if(!r)x.f.abs=1;else{
@@ -143,8 +146,8 @@ async function load(){
  $('info').textContent='⏳ Memuat data…';
  try{
   const j=await(await fetch(API+'?'+new URLSearchParams({from:$('from').value,to:$('to').value,key:$('key').value}))).json();
-  if(j.error)throw Error(j.error);
-  D=j;multi('name',Object.fromEntries([...new Set(j.rows.map(r=>r[1]))].sort().map(n=>[n,n])),1);render();
+  if(j.error)throw Error(j.error);if(!j.master)throw Error('Code.gs belum diperbarui (deploy Versi baru)');
+  D=j;multi('name',Object.fromEntries([...new Set([...j.master,...j.rows].map(r=>r[1]))].sort().map(n=>[n,n])),1);render();
  }catch(e){$('info').textContent='Gagal memuat: '+e.message+'. Pastikan Code.gs sudah di-deploy (akses: Siapa saja).'}
 }
 const setTab=t=>{tab=t;sort=null;$('t0').className=t?'':'on';$('t1').className=t?'on':'';render()};
