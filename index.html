@@ -14,7 +14,7 @@ section,details{background:var(--card);border:1px solid var(--ln);border-radius:
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.wide{grid-column:1/-1}
 .date{background:linear-gradient(135deg,#f2790f,#c2410c);color:#fff;border:0}.date label{color:#fff;flex:1}
 .date input{display:block;background:#fff;color:#172033;color-scheme:light;border:0;font-weight:700;font-size:15px;min-height:44px;margin-top:4px}
-.range{display:flex;align-items:end;gap:6px;margin:10px 0}.range span{padding-bottom:12px}
+.range{display:flex;align-items:end;gap:6px;margin:10px 0}.range span{padding-bottom:12px}.range label{min-width:0}.date input{-webkit-appearance:none;appearance:none;width:100%;min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.date button{background:#ffffff26;color:#fff;border-color:#ffffff66;border-radius:20px}
 .date button.on,.date #load{background:#fff;color:#c2410c;font-weight:700}.date #load{width:100%}
 td:nth-child(-n+2),th:nth-child(-n+2){position:sticky;left:0;background:var(--card)}td:first-child,th:first-child{width:48px;min-width:48px;max-width:48px}td:nth-child(2),th:nth-child(2){left:48px}
@@ -72,7 +72,7 @@ multi('name',{},1);
 const limit=i=>{const t=$(i).value.trim(),m=t.match(/^(\d+):(\d\d)$/);return m?m[1]*60+ +m[2]:t&&!isNaN(t)?+t:Infinity};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now=new Date();
 $('to').value=iso(now);$('from').value=iso(new Date(now.getFullYear(),now.getMonth(),1));
-const ms=s=>Date.parse(s.slice(0,16).replace(' ','T')+'Z'),mn=s=>{const[h,m]=s.split(':');return h*60+ +m},hm=s=>s?s.slice(11,16):'-';
+const ms=s=>Date.parse((s+' 00:00').slice(0,16).replace(' ','T')+'Z'),mn=s=>{const[h,m]=s.split(':');return h*60+ +m},hm=s=>s?s.slice(11,16):'-';
 const p2=n=>String(n).padStart(2,'0'),dur=m=>m?p2(Math.floor(m/60))+':'+p2(m%60):'-';
 const crewOf=s=>/day|reg|steady/i.test(s)?'Steady':(String(s).match(/[1-4]/)||[''])[0];
 const hcCode=s=>/day|reg/i.test(s)?'SD':/\(M\)/.test(s)?'A':/\(A\)/.test(s)?'B':/\(N\)|night/i.test(s)?'C':'';
