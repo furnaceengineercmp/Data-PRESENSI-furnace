@@ -17,12 +17,12 @@ section,details{background:var(--card);border:1px solid var(--ln);border-radius:
 .range{display:flex;align-items:end;gap:6px;margin:10px 0}.range span{padding-bottom:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.date button{background:#ffffff26;color:#fff;border-color:#ffffff66;border-radius:20px}
 .date button.on,.date #load{background:#fff;color:#c2410c;font-weight:700}.date #load{width:100%}
-td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
+td:nth-child(-n+2),th:nth-child(-n+2){position:sticky;left:0;background:var(--card)}td:first-child,th:first-child{width:48px;min-width:48px;max-width:48px}td:nth-child(2),th:nth-child(2){left:48px}
 .ms{position:relative}.ms>button{width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pop{position:absolute;z-index:20;left:0;right:0;min-width:190px;max-height:280px;overflow:auto;background:var(--card);border:1px solid var(--ac);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0004}
 .pop label{display:flex;gap:8px;align-items:center;padding:9px 6px;color:var(--tx);font-size:14px}.pop input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
-:root{--warn:#f6cdcd}[data-t=dark]{--warn:#5e2d34}td.w1,td.w1:first-child{background:var(--warn)}
-@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}:root,[data-t=dark]{--warn:#f6cdcd}td.w1:first-child{background:var(--warn)}td:first-child,th:first-child{position:static}header button,.np{display:none}:root,[data-t=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#333;--ln:#ccc}.w{overflow:visible;border:0}table{font-size:9px;white-space:normal}th,td{padding:3px}@page{size:A4 landscape;margin:8mm}}
+:root{--warn:#f6cdcd}[data-t=dark]{--warn:#5e2d34}td.w1,td.w1:nth-child(2){background:var(--warn)}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}:root,[data-t=dark]{--warn:#f6cdcd}td.w1:first-child{background:var(--warn)}td:nth-child(-n+2),th:nth-child(-n+2){position:static}header button,.np{display:none}:root,[data-t=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#333;--ln:#ccc}.w{overflow:visible;border:0}table{font-size:9px;white-space:normal}th,td{padding:3px}@page{size:A4 landscape;margin:8mm}}
 </style></head><body>
 <header><h1>🔥 Presensi Furnace</h1><button id="th">🌓</button><button onclick="print()">🖨️ PDF</button></header>
 <main>
@@ -35,7 +35,7 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--card)}
 <section><h2>⏱️ Kehadiran</h2><div class="f">
 <div class="wide"><label>Status</label><div class="ms" id="st"></div></div>
 <label class="wide">Telat minimal (menit)<input type="number" id="min" min="0" value="0"></label></div></section>
-<section><h2>🚩 Batas peringatan</h2><div class="f"><label>Total telat lebih dari<input id="lt" class="lim" placeholder="mis. 01:30"></label><label>Total pulang awal lebih dari<input id="le" class="lim" placeholder="mis. 02:00"></label><label class="wide">Rata-rata telat/hari lebih dari<input id="la" class="lim" placeholder="mis. 00:10"></label></div><small>Format jam:menit, atau angka menit. Kosong = tidak dipakai.</small></section>
+<section><h2>🚩 Batas peringatan</h2><div class="f"><label>Total telat lebih dari<input id="lt" class="lim" placeholder="mis. 01:30"></label><label>Total pulang awal lebih dari<input id="le" class="lim" placeholder="mis. 02:00"></label><label class="wide">Rata-rata telat/hari lebih dari<input id="la" class="lim" placeholder="mis. 00:10"></label><label class="wide">Rata-rata pulang awal/hari lebih dari<input id="lp" class="lim" placeholder="mis. 00:10"></label></div><small>Format jam:menit, atau angka menit. Kosong = tidak dipakai.</small></section>
 <details><summary>⚙️ Pengaturan perhitungan</summary><div class="f">
 <label>Aturan Steady Day<select id="flex"><option value="">Jam tetap</option><option value="1">Fleksibel (8 jam + 1 istirahat)</option></select></label>
 <label>Toleransi telat (menit)<input type="number" id="tol" value="0"></label>
@@ -66,7 +66,7 @@ function multi(i,o,search){
 function set(i,...v){sel[i]=new Set(v.filter(Boolean));$(i).querySelectorAll('[type=checkbox]').forEach(c=>c.checked=sel[i].has(c.value));$(i).firstChild.textContent=label(i)+' ▾'}
 document.addEventListener('click',e=>document.querySelectorAll('.ms').forEach(m=>{if(!m.contains(e.target))m.lastChild.hidden=true}));
 multi('st',Object.fromEntries(Object.entries(ST).slice(1)));
-multi('crew',{1:'Shift 1',2:'Shift 2',3:'Shift 3',4:'Shift 4',Steady:'Steady Day'});
+multi('crew',{1:'Shift 1',2:'Shift 2',3:'Shift 3',4:'Shift 4',Steady:'Steady Day','-':'Belum diisi'});
 multi('code',{A:'Pagi 07–15',B:'Sore 15–23',C:'Malam 23–07',SD:'Steady Day'});
 multi('name',{},1);
 const limit=i=>{const t=$(i).value.trim(),m=t.match(/^(\d+):(\d\d)$/);return m?m[1]*60+ +m[2]:t&&!isNaN(t)?+t:Infinity};
@@ -115,27 +115,27 @@ function build(){
 function render(all){
  if(!D)return;
  const v=i=>$(i).value,min=+v('min'),has=(i,x)=>!sel[i].size||sel[i].has(x);
- const scope=build().filter(x=>has('crew',x.crew)&&has('code',x.code)&&has('name',x.name));
+ const scope=build().filter(x=>has('crew',x.crew||'-')&&has('code',x.code)&&has('name',x.name));
  const base=scope.filter(x=>!min||x.late>=min);
  const rows=base.filter(x=>!sel.st.size||[...sel.st].some(k=>x.f[k]));
  const sum={};scope.forEach(x=>{const p=sum[x.name]||={late:0,early:0,days:0};p.late+=x.late;p.early+=x.early;p.days+=x.f.in||0});
- const flags={};for(const[n,p]of Object.entries(sum)){p.avg=p.days?Math.round(p.late/p.days):0;flags[n]=[p.late>limit('lt'),p.early>limit('le'),p.avg>limit('la')]}
+ const flags={};for(const[n,p]of Object.entries(sum)){p.avg=p.days?Math.round(p.late/p.days):0;p.avgE=p.days?Math.round(p.early/p.days):0;flags[n]=[p.late>limit('lt'),p.early>limit('le'),p.avg>limit('la'),p.avgE>limit('lp')]}
  $('kpi').innerHTML=Object.keys(ST).slice(1).map(k=>`<div class="k" data-s="${k}">${ST[k]}<b>${base.filter(x=>x.f[k]).length}</b></div>`).join('');
- $('info').textContent=`Periode ${v('from')} s/d ${v('to')} · data presensi terakhir ${D.last} · Status: ${label('st')} · Ditandai merah: ${Object.values(flags).filter(f=>f.includes(true)).length} orang · Steady Day: ${v('flex')?'fleksibel':'jam tetap'}`;
+ $('info').textContent=`${new Set(rows.map(x=>x.name)).size} karyawan · ${rows.length} baris harian · Periode ${v('from')} s/d ${v('to')} · data presensi terakhir ${D.last} · Status: ${label('st')} · Ditandai merah: ${Object.values(flags).filter(f=>f.includes(true)).length} orang · Steady Day: ${v('flex')?'fleksibel':'jam tetap'}`;
  let head,body;
  if(!tab){
-  head=['Nama','NIP','Shift',...Object.values(ST).slice(1),'Total telat','Total pulang awal','Rata-rata telat/hari'];
+  head=['Nama','NIP','Shift',...Object.values(ST).slice(1),'Total telat','Total pulang awal','Rata-rata telat/hari','Rata-rata pulang awal/hari'];
   const g={};rows.forEach(x=>(g[x.name]||=[]).push(x));
-  body=Object.values(g).map(a=>[a[0].name,a[0].nip,a[a.length-1].crew,...Object.keys(ST).slice(1).map(k=>a.filter(x=>x.f[k]).length),...['late','early','avg'].map(k=>sum[a[0].name][k])]);
+  body=Object.values(g).map(a=>[a[0].name,a[0].nip,a[a.length-1].crew||'Belum diisi',...Object.keys(ST).slice(1).map(k=>a.filter(x=>x.f[k]).length),...['late','early','avg','avgE'].map(k=>sum[a[0].name][k])]);
  }else{
   head=['Nama','Tanggal','Shift','Kode','Jam kerja','Masuk','Pulang','Telat','Pulang awal','Lembur masuk','Lembur pulang','Keterangan'];
-  body=rows.map(x=>[x.name,x.d,x.crew,x.code,x.hours,hm(x.ci),hm(x.co),x.late,x.early,x.oti,x.oto,Object.keys(x.f).map(k=>ST[k]).join(', ')]);
+  body=rows.map(x=>[x.name,x.d,x.crew||'Belum diisi',x.code,x.hours,hm(x.ci),hm(x.co),x.late,x.early,x.oti,x.oto,Object.keys(x.f).map(k=>ST[k]).join(', ')]);
  }
  if(sort){const[i,dir]=sort;body.sort((a,b)=>dir*String(a[i]).localeCompare(String(b[i]),'id',{numeric:true}))}
- const isDur=i=>tab?i>=7&&i<=10:i>=head.length-3;
- $('tb').innerHTML='<tr>'+head.map((h,i)=>`<th data-i="${i}">${h}</th>`).join('')+'</tr>'+body.slice(0,all?1e9:500).map(r=>'<tr>'+r.map((c,i)=>{
+ const isDur=i=>tab?i>=7&&i<=10:i>=head.length-4;
+ $('tb').innerHTML='<tr><th>No</th>'+head.map((h,i)=>`<th data-i="${i}">${h}</th>`).join('')+'</tr>'+body.slice(0,all?1e9:500).map((r,n)=>'<tr><td>'+(n+1)+'</td>'+r.map((c,i)=>{
   const k=!tab&&i>2&&!isDur(i)?Object.keys(ST)[i-2]:!tab&&!i?'all':'';
-  const f=flags[r[0]],warn=!i?f&&f.includes(true):!tab&&f&&isDur(i)&&f[i-head.length+3];
+  const f=flags[r[0]],warn=!i?f&&f.includes(true):!tab&&f&&isDur(i)&&f[i-head.length+4];
   const cls=(k?'c ':'')+(warn?'w1':'');
   return`<td class="${cls}"${k?` data-n="${esc(r[0])}" data-s="${k=='all'?'':k}"`:''}>${esc(isDur(i)?dur(c):c)}</td>`}).join('')+'</tr>').join('')+(!all&&body.length>500?'<tr><td colspan="12">500 baris pertama ditampilkan; persempit filter. PDF memuat semua.</td></tr>':'')+(body.length?'':'<tr><td>Tidak ada data</td></tr>');
 }
@@ -161,7 +161,7 @@ $('tb').onclick=e=>{const h=e.target.dataset;if(h.i){sort=[+h.i,sort&&sort[0]==h
 const theme=t=>{document.documentElement.dataset.t=t;try{localStorage.t=t}catch(e){}};
 $('th').onclick=()=>theme(document.documentElement.dataset.t=='dark'?'light':'dark');
 try{theme(localStorage.t||'light')}catch(e){}
-['lt','le','la'].forEach(i=>{try{$(i).value=localStorage[i]||''}catch(e){}$(i).oninput=()=>{try{localStorage[i]=$(i).value}catch(e){}render()}});
+['lt','le','la','lp'].forEach(i=>{try{$(i).value=localStorage[i]||''}catch(e){}$(i).oninput=()=>{try{localStorage[i]=$(i).value}catch(e){}render()}});
 onbeforeprint=()=>render(true);onafterprint=()=>render();
 load();
 </script></body></html>
