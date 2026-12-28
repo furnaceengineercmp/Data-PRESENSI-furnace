@@ -24,8 +24,10 @@ td:nth-child(-n+2),th:nth-child(-n+2){position:sticky;left:0;background:var(--ca
 :root{--warn:#f6cdcd}[data-t=dark]{--warn:#5e2d34}td.w1,td.w1:nth-child(2){background:var(--warn)}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}:root,[data-t=dark]{--warn:#f6cdcd}td.w1:first-child{background:var(--warn)}td:nth-child(-n+2),th:nth-child(-n+2){position:static}header button,.np{display:none}:root,[data-t=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#333;--ln:#ccc}.w{overflow:visible;border:0}table{font-size:9px;white-space:normal}th,td{padding:3px}@page{size:A4 landscape;margin:8mm}}
 </style></head><body>
-<header><h1>🔥 Presensi Furnace</h1><button id="th">🌓</button><button onclick="print()">🖨️ PDF</button></header>
+<header><h1>🔥 Presensi Furnace</h1><button id="th">🌓</button><button onclick="pdf()">🖨️ PDF</button></header>
 <main>
+<div class="np" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+<b id="src" style="flex:1">Sumber: Google Sheet</b><button id="pick">📂 Buka file Excel</button><button id="back" hidden>↩ Kembali ke Google Sheet</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
 <div class="np fl">
 <section class="date"><h2>📅 Periode</h2><div class="chips" id="pre"><button data-p="today">Hari ini</button><button data-p="week">7 hari</button><button data-p="month" class="on">Bulan ini</button><button data-p="prev">Bulan lalu</button></div>
 <div class="range"><label>Dari tanggal<input type="date" id="from"></label><span>➜</span><label>Sampai tanggal<input type="date" id="to"></label></div>
@@ -40,16 +42,20 @@ td:nth-child(-n+2),th:nth-child(-n+2){position:sticky;left:0;background:var(--ca
 <label>Aturan Steady Day<select id="flex"><option value="">Jam tetap</option><option value="1">Fleksibel (8 jam + 1 istirahat)</option></select></label>
 <label>Toleransi telat (menit)<input type="number" id="tol" value="0"></label>
 <label>Lembur mulai (menit)<input type="number" id="ot" value="60"></label>
+<label>Minggu off Steady Day (acuan, lalu tiap 2 minggu)<input type="date" id="off" value="2026-12-13"></label>
 <label>Kata sandi (opsional)<input type="password" id="key"></label></div></details>
 </div>
 <div id="info"></div><div class="g" id="kpi"></div>
 <p class="np"><button id="t0" class="on">Rekap karyawan</button> <button id="t1">Detail harian</button> <button id="rs">Reset filter</button></p>
 <div class="w"><table id="tb"></table></div>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbwe8q-LO3q8baxnrKvJxuJiYV-4tOFX-kuoTBP1m_au-hek6-4sDVD67oxcPA6hQIY/exec';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const ST={'':'Semua',in:'Masuk',late:'Telat',early:'Pulang awal',abs:'Tidak ada presensi',oti:'Lembur masuk',oto:'Lembur pulang',off:'Masuk saat off/libur',miss:'Absen tidak lengkap'};
+const ST={'':'Semua',in:'Masuk',late:'Telat',early:'Pulang awal',abs:'Tidak ada presensi',oti:'Lembur masuk',oto:'Lembur pulang',off:'Masuk saat off/libur',miss:'Absen bermasalah'};
 const HRS={A:'07:00-15:00',B:'15:00-23:00',C:'23:00-07:00',SD:'07:30-16:30'};
 let D=null,tab=0,sort=null;
 const sel={},opts={};
@@ -83,6 +89,7 @@ function build(){
  const byName={};
  D.master.forEach(([id,name,g])=>{const e={nip:id,name,by:{},crew:crewOf(g)};emp[id||name]=byName[name.toUpperCase()]=e});
  D.rows.forEach(r=>{const k=r[1].toUpperCase(),e=emp[r[0]]||byName[k]||(emp[r[0]]=byName[k]={nip:r[0],name:r[1],by:{},crew:''});e.by[r[2]]=r});
+ Object.values(emp).forEach(e=>{if(!e.crew&&Object.values(e.by).some(r=>/day|reg/i.test(r[5])))e.crew='Steady'});
  const end=[to,D.last,iso(new Date(Date.now()-864e5))].sort()[0];
  for(const e of Object.values(emp)){
   const key=e.name.toUpperCase();
@@ -91,7 +98,7 @@ function build(){
    const d=new Date(t).toISOString().slice(0,10),r=e.by[d];
    const sp=D.special.filter(s=>s.name==key&&(!s.from||d>=s.from)&&(!s.until||d<=s.until)).pop();
    const crew=sp?crewOf(sp.moved&&sp.to?sp.to:sp.shift)||base:base;
-   const plan=crew=='Steady'?([0,6].includes(new Date(t).getUTCDay())||D.holidays[d]?'O':'SD'):(D.sched[crew]||{})[d]||'';
+   const plan=crew=='Steady'?(D.holidays[d]||(new Date(t).getUTCDay()==0&&Math.round((t-ms($('off').value))/864e5)%14==0)?'O':'SD'):(D.sched[crew]||{})[d]||'';
    if(!r&&(plan=='O'||!plan||d>end))continue;
    const hc=r?hcCode(r[5]):'',code=crew=='Steady'?'SD':/^[ABC]$/.test(hc)?hc:/^[ABC]$/.test(plan)?plan:hc;
    const hours=sp&&/\d:\d\d\s*-\s*\d/.test(sp.hours)?sp.hours:HRS[code]||'';
@@ -102,7 +109,8 @@ function build(){
     else if(hours){
      let[s,z]=hours.split('-').map(v=>mn(v.trim()));if(z<=s)z+=1440;
      const day=ms(d+' 00:00'),I=x.ci&&(ms(x.ci)-day)/6e4,O=x.co&&(ms(x.co)-day)/6e4;
-     if(flex&&code=='SD'){if(x.ci&&x.co){const g=O-I-(z-s);if(g<0)x.early=-g;else if(g>=ot)x.oto=g}}
+     if(x.ci&&x.co&&(O<=s||O-I<60)){x.f.miss=1}
+     else if(flex&&code=='SD'){if(x.ci&&x.co){const g=O-I-(z-s);if(g<0)x.early=-g;else if(g>=ot)x.oto=g}}
      else{
       if(x.ci){if(I-s>tol)x.late=I-s;if(s-I>=ot)x.oti=s-I}
       if(x.co){if(O<z)x.early=z-O;if(O-z>=ot)x.oto=O-z}
@@ -124,7 +132,7 @@ function render(all){
  const sum={};scope.forEach(x=>{const p=sum[x.name]||={late:0,early:0,days:0};p.late+=x.late;p.early+=x.early;p.days+=x.f.in||0});
  const flags={};for(const[n,p]of Object.entries(sum)){p.avg=p.days?Math.round(p.late/p.days):0;p.avgE=p.days?Math.round(p.early/p.days):0;flags[n]=[p.late>limit('lt'),p.early>limit('le'),p.avg>limit('la'),p.avgE>limit('lp')]}
  $('kpi').innerHTML=Object.keys(ST).slice(1).map(k=>`<div class="k" data-s="${k}">${ST[k]}<b>${base.filter(x=>x.f[k]).length}</b></div>`).join('');
- $('info').textContent=`${new Set(rows.map(x=>x.name)).size} karyawan · ${rows.length} baris harian · Periode ${v('from')} s/d ${v('to')} · data presensi terakhir ${D.last} · Status: ${label('st')} · Ditandai merah: ${Object.values(flags).filter(f=>f.includes(true)).length} orang · Steady Day: ${v('flex')?'fleksibel':'jam tetap'}`;
+ $('info').textContent=`${$('src').textContent} · ${new Set(rows.map(x=>x.name)).size} karyawan · ${rows.length} baris harian · Periode ${v('from')} s/d ${v('to')} · data presensi terakhir ${D.last} · Status: ${label('st')} · Ditandai merah: ${Object.values(flags).filter(f=>f.includes(true)).length} orang · Steady Day: ${v('flex')?'fleksibel':'jam tetap'}`;
  let head,body;
  if(!tab){
   head=['Nama','NIP','Shift',...Object.values(ST).slice(1),'Total telat','Total pulang awal','Rata-rata telat/hari','Rata-rata pulang awal/hari'];
@@ -136,7 +144,7 @@ function render(all){
  }
  if(sort){const[i,dir]=sort;body.sort((a,b)=>dir*String(a[i]).localeCompare(String(b[i]),'id',{numeric:true}))}
  const isDur=i=>tab?i>=7&&i<=10:i>=head.length-4;
- $('tb').innerHTML='<tr><th>No</th>'+head.map((h,i)=>`<th data-i="${i}">${h}</th>`).join('')+'</tr>'+body.slice(0,all?1e9:500).map((r,n)=>'<tr><td>'+(n+1)+'</td>'+r.map((c,i)=>{
+ $('tb').innerHTML='<thead><tr><th>No</th>'+head.map((h,i)=>`<th data-i="${i}">${h}</th>`).join('')+'</tr></thead><tbody>'+body.slice(0,all?1e9:500).map((r,n)=>'<tr><td>'+(n+1)+'</td>'+r.map((c,i)=>{
   const k=!tab&&i>2&&!isDur(i)?Object.keys(ST)[i-2]:!tab&&!i?'all':'';
   const f=flags[r[0]],warn=!i?f&&f.includes(true):!tab&&f&&isDur(i)&&f[i-head.length+4];
   const cls=(k?'c ':'')+(warn?'w1':'');
@@ -147,6 +155,7 @@ async function load(){
  try{
   const j=await(await fetch(API+'?'+new URLSearchParams({from:$('from').value,to:$('to').value,key:$('key').value}))).json();
   if(j.error)throw Error(j.error);if(!j.master)throw Error('Code.gs belum diperbarui (deploy Versi baru)');
+  if(FILE){const f=$('from').value,t=$('to').value;j.rows=FILE.rows.filter(r=>r[2]>=f&&r[2]<=t);j.last=FILE.last}
   D=j;multi('name',Object.fromEntries([...new Set([...j.master,...j.rows].map(r=>r[1]))].sort().map(n=>[n,n])),1);render();
  }catch(e){$('info').textContent='Gagal memuat: '+e.message+'. Pastikan Code.gs sudah di-deploy (akses: Siapa saja).'}
 }
@@ -156,7 +165,7 @@ $('pre').onclick=e=>{const p=e.target.dataset.p;if(!p)return;const n=new Date(),
 let a=n,b=n;if(p=='week')a=new Date(y,m,n.getDate()-6);if(p=='month')a=new Date(y,m,1);if(p=='prev'){a=new Date(y,m-1,1);b=new Date(y,m,0)}
 $('from').value=iso(a);$('to').value=iso(b);chip(p);load()};
 $('load').onclick=load;$('from').onchange=$('to').onchange=()=>{chip();load()};
-['min','flex','tol','ot'].forEach(i=>$(i).oninput=()=>render());
+['min','off','flex','tol','ot'].forEach(i=>$(i).oninput=()=>render());
 $('t0').onclick=()=>setTab(0);$('t1').onclick=()=>setTab(1);
 $('rs').onclick=()=>{['crew','code','name','st'].forEach(i=>set(i));$('min').value=0;render()};
 $('kpi').onclick=e=>{const k=e.target.closest('.k');if(k){set('st',k.dataset.s);setTab(1)}};
@@ -166,5 +175,44 @@ $('th').onclick=()=>theme(document.documentElement.dataset.t=='dark'?'light':'da
 try{theme(localStorage.t||'light')}catch(e){}
 ['lt','le','la','lp'].forEach(i=>{try{$(i).value=localStorage[i]||''}catch(e){}$(i).oninput=()=>{try{localStorage[i]=$(i).value}catch(e){}render()}});
 onbeforeprint=()=>render(true);onafterprint=()=>render();
+function pdf(){
+ if(!window.jspdf||!D){print();return}
+ render(true);
+ const d=new jspdf.jsPDF({orientation:'landscape',format:'a4'});
+ d.setFontSize(12);d.text('Presensi Furnace',8,10);d.setFontSize(7);
+ d.text(d.splitTextToSize($('info').textContent,280),8,15);
+ d.text(d.splitTextToSize([...$('kpi').children].map(k=>k.firstChild.textContent+': '+k.lastChild.textContent).join('  |  '),280),8,22);
+ d.autoTable({html:'#tb',startY:27,margin:8,theme:'grid',styles:{fontSize:6.5,cellPadding:1,textColor:20},headStyles:{fillColor:[232,99,10],textColor:255},
+  didParseCell:c=>{if(c.cell.raw.classList&&c.cell.raw.classList.contains('w1'))c.cell.styles.fillColor=[246,205,205]}});
+ d.save(`Presensi_${$('from').value}_${$('to').value}.pdf`);render();
+}
+let FILE=null;
+function parseBook(wb){
+ const out={},txt=v=>v==null?'':typeof v=='number'&&v>20000?XLSX.SSF.format('yyyy-mm-dd hh:mm',v):String(v).trim();
+ wb.SheetNames.forEach(n=>{let c=null;
+  XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true}).forEach(r=>{
+   const u=Array.from(r,x=>String(x??'').trim().toUpperCase());
+   if(u.includes('NIP')&&u.includes('CHECK IN')){c=['NIP','NAME','DATE','CHECK IN','CHECK OUT','SHIFT'].map(k=>u.indexOf(k));return}
+   if(!c)return;
+   const nip=String(r[c[0]]??'').trim(),name=String(r[c[1]]??'').trim(),d=txt(r[c[2]]).slice(0,10);
+   if(!name||!/^\d{4}-\d\d-\d\d$/.test(d))return;
+   const k=(nip||name)+'|'+d,o=out[k]||[];
+   out[k]=[nip,name,d,txt(r[c[3]])||o[3]||'',txt(r[c[4]])||o[4]||'',txt(r[c[5]])||o[5]||''];
+  })});
+ return Object.values(out);
+}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const rows=parseBook(XLSX.read(await f.arrayBuffer(),{type:'array',raw:true}));
+  if(!rows.length)throw Error('header NIP, NAME, DATE, CHECK IN, CHECK OUT, SHIFT tidak ditemukan atau tanggal bukan format 2026-12-31');
+  const days=rows.map(r=>r[2]).sort();
+  FILE={rows,last:days[days.length-1]};
+  $('from').value=days[0];$('to').value=FILE.last;chip();
+  $('src').textContent='Sumber: file '+f.name;$('back').hidden=false;load();
+ }catch(err){alert('File tidak bisa dibaca: '+err.message)}
+};
+$('back').onclick=()=>{FILE=null;$('src').textContent='Sumber: Google Sheet';$('back').hidden=true;$('pre').querySelector('[data-p=month]').click()};
 load();
 </script></body></html>
