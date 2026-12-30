@@ -27,21 +27,21 @@ td.pg{background:#cdebd3}td.py{background:#fbeeb5}td.pr{background:#f6cdcd}[data
 #chart{background:var(--card);border-radius:12px;padding:12px}#chart:empty{display:none}.bar{display:grid;grid-template-columns:minmax(90px,200px) 1fr 64px;gap:8px;align-items:center;margin:5px 0}.bar i{display:block;height:16px;border-radius:4px;background:var(--ac)}#chart select{width:auto;margin-bottom:8px}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}:root,[data-t=dark]{--warn:#f6cdcd}td.w1:first-child{background:var(--warn)}td:nth-child(-n+2),th:nth-child(-n+2){position:static}header button,.np{display:none}:root,[data-t=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#333;--ln:#ccc}.w{overflow:visible;border:0}table{font-size:9px;white-space:normal}th,td{padding:3px}@page{size:A4 landscape;margin:8mm}}
 </style></head><body>
-<header><h1>馃敟 Presensi Furnace</h1><button id="th">馃寭</button><button onclick="pdf()">馃枿锔� PDF</button></header>
+<header><h1>🔥 Presensi Furnace</h1><button id="th">🌓</button><button onclick="pdf()">🖨️ PDF</button></header>
 <main>
 <div class="np" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-<b id="src" style="flex:1">Sumber: Google Sheet</b><button id="pick">馃搨 Buka file Excel</button><button id="back" hidden>鈫� Kembali ke Google Sheet</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
+<b id="src" style="flex:1">Sumber: Google Sheet</b><button id="pick">📂 Buka file Excel</button><button id="back" hidden>↩ Kembali ke Google Sheet</button><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></div>
 <div class="np fl">
-<section class="date"><h2>馃搮 Periode</h2><div class="chips" id="pre"><button data-p="today">Hari ini</button><button data-p="week">7 hari</button><button data-p="month" class="on">Bulan ini</button><button data-p="prev">Bulan lalu</button></div>
-<div class="range"><label>Dari tanggal<input type="date" id="from"></label><span>鉃�</span><label>Sampai tanggal<input type="date" id="to"></label></div>
-<button class="on" id="load">鉄� Muat data</button></section>
-<section><h2>馃懛 Karyawan &amp; shift</h2><div class="f">
+<section class="date"><h2>📅 Periode</h2><div class="chips" id="pre"><button data-p="today">Hari ini</button><button data-p="week">7 hari</button><button data-p="month" class="on">Bulan ini</button><button data-p="prev">Bulan lalu</button></div>
+<div class="range"><label>Dari tanggal<input type="date" id="from"></label><span>➜</span><label>Sampai tanggal<input type="date" id="to"></label></div>
+<button class="on" id="load">⟳ Muat data</button></section>
+<section><h2>👷 Karyawan &amp; shift</h2><div class="f">
 <div class="wide"><label>Nama</label><div class="ms" id="name"></div></div><div><label>Shift/Regu</label><div class="ms" id="crew"></div></div><div><label>Jam kerja</label><div class="ms" id="code"></div></div></div></section>
-<section><h2>鈴憋笍 Kehadiran</h2><div class="f">
+<section><h2>⏱️ Kehadiran</h2><div class="f">
 <div class="wide"><label>Status</label><div class="ms" id="st"></div></div>
 <div class="wide"><label>% kehadiran</label><div class="ms" id="pct"></div></div><label class="wide">Telat minimal (menit)<input type="number" id="min" min="0" value="0"></label></div></section>
-<section><h2>馃毄 Batas peringatan</h2><div class="f"><label>Total telat lebih dari<input id="lt" class="lim" placeholder="mis. 01:30"></label><label>Total pulang awal lebih dari<input id="le" class="lim" placeholder="mis. 02:00"></label><label class="wide">Rata-rata telat/hari lebih dari<input id="la" class="lim" placeholder="mis. 00:10"></label><label class="wide">Rata-rata pulang awal/hari lebih dari<input id="lp" class="lim" placeholder="mis. 00:10"></label></div><small>Format jam:menit, atau angka menit. Kosong = tidak dipakai.</small></section>
-<details><summary>鈿欙笍 Pengaturan perhitungan</summary><div class="f">
+<section><h2>🚩 Batas peringatan</h2><div class="f"><label>Total telat lebih dari<input id="lt" class="lim" placeholder="mis. 01:30"></label><label>Total pulang awal lebih dari<input id="le" class="lim" placeholder="mis. 02:00"></label><label class="wide">Rata-rata telat/hari lebih dari<input id="la" class="lim" placeholder="mis. 00:10"></label><label class="wide">Rata-rata pulang awal/hari lebih dari<input id="lp" class="lim" placeholder="mis. 00:10"></label></div><small>Format jam:menit, atau angka menit. Kosong = tidak dipakai.</small></section>
+<details><summary>⚙️ Pengaturan perhitungan</summary><div class="f">
 <label>Aturan Steady Day<select id="flex"><option value="">Jam tetap</option><option value="1">Fleksibel (8 jam + 1 istirahat)</option></select></label>
 <label>Toleransi telat (menit)<input type="number" id="tol" value="0"></label>
 <label>Lembur mulai (menit)<input type="number" id="ot" value="60"></label>
@@ -65,19 +65,19 @@ const sel={},opts={};
 const label=i=>[...sel[i]].map(v=>opts[i][v]||v).join(', ')||'Semua';
 function multi(i,o,search){
  opts[i]=o;sel[i]||=new Set();const el=$(i);
- el.innerHTML=`<button type="button">鈻�</button><div class="pop" hidden>${search?'<input placeholder="馃攳 Cari nama">':''}<button type="button" data-clear>Hapus pilihan</button>${Object.entries(o).map(([v,t])=>`<label><input type="checkbox" value="${esc(v)}"${sel[i].has(v)?' checked':''}>${esc(t)}</label>`).join('')}</div>`;
- const b=el.firstChild,pop=el.lastChild,show=()=>b.textContent=label(i)+' 鈻�';show();
+ el.innerHTML=`<button type="button">▾</button><div class="pop" hidden>${search?'<input placeholder="🔍 Cari nama">':''}<button type="button" data-clear>Hapus pilihan</button>${Object.entries(o).map(([v,t])=>`<label><input type="checkbox" value="${esc(v)}"${sel[i].has(v)?' checked':''}>${esc(t)}</label>`).join('')}</div>`;
+ const b=el.firstChild,pop=el.lastChild,show=()=>b.textContent=label(i)+' ▾';show();
  b.onclick=()=>pop.hidden=!pop.hidden;
  pop.onchange=e=>{const c=e.target;if(c.type!='checkbox')return;c.checked?sel[i].add(c.value):sel[i].delete(c.value);show();render()};
  pop.oninput=e=>{if(e.target.type=='checkbox')return;const q=e.target.value.toLowerCase();pop.querySelectorAll('label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none')};
  pop.querySelector('[data-clear]').onclick=()=>{set(i);render()};
 }
-function set(i,...v){sel[i]=new Set(v.filter(Boolean));$(i).querySelectorAll('[type=checkbox]').forEach(c=>c.checked=sel[i].has(c.value));$(i).firstChild.textContent=label(i)+' 鈻�'}
+function set(i,...v){sel[i]=new Set(v.filter(Boolean));$(i).querySelectorAll('[type=checkbox]').forEach(c=>c.checked=sel[i].has(c.value));$(i).firstChild.textContent=label(i)+' ▾'}
 document.addEventListener('click',e=>document.querySelectorAll('.ms').forEach(m=>{if(!m.contains(e.target))m.lastChild.hidden=true}));
 multi('st',Object.fromEntries(Object.entries(ST).slice(1)));
 multi('crew',{1:'Shift 1',2:'Shift 2',3:'Shift 3',4:'Shift 4',Steady:'Steady Day','-':'Belum diisi'});
-multi('code',{A:'Pagi 07鈥�15',B:'Sore 15鈥�23',C:'Malam 23鈥�07',SD:'Steady Day'});
-multi('name',{},1);multi('pct',{g:'Hijau: di atas 90%',y:'Kuning: 85鈥�90%',r:'Merah: di bawah 85%'});
+multi('code',{A:'Pagi 07–15',B:'Sore 15–23',C:'Malam 23–07',SD:'Steady Day'});
+multi('name',{},1);multi('pct',{g:'Hijau: di atas 90%',y:'Kuning: 85–90%',r:'Merah: di bawah 85%'});
 const limit=i=>{const t=$(i).value.trim(),m=t.match(/^(\d+):(\d\d)$/);return m?m[1]*60+ +m[2]:t&&!isNaN(t)?+t:Infinity};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now=new Date();
 $('to').value=iso(now);$('from').value=iso(new Date(now.getFullYear(),now.getMonth(),1));
@@ -128,7 +128,7 @@ function build(){
  }
  return res;
 }
-const GR={hadir:'馃搳 Kehadiran',shift:'馃棑锔� Jadwal per shift',ket:'馃摑 Ketidakhadiran',late:'鈴憋笍 Telat & pulang awal',ot:'馃挭 Lembur / OT'};
+const GR={hadir:'📊 Kehadiran',shift:'🗓️ Jadwal per shift',ket:'📝 Ketidakhadiran',late:'⏱️ Telat & pulang awal',ot:'💪 Lembur / OT'};
 let on=new Set(['hadir']),metric='pct';try{if(localStorage.grp)on=new Set(JSON.parse(localStorage.grp))}catch(e){}
 const band=p=>p==null?'':p>90?'g':p>=85?'y':'r';
 const cnt=k=>[ST[k],p=>p.a.filter(x=>x.f[k]).length,k];
@@ -152,7 +152,7 @@ function render(all){
  const rows=P.flatMap(p=>p.a).filter(x=>(!min||x.late>=min)&&(!sel.st.size||[...sel.st].some(k=>x.f[k])));
  const W=P.reduce((s,p)=>s+p.w,0),H=P.reduce((s,p)=>s+p.h,0),n=k=>P.reduce((s,p)=>s+p.a.filter(x=>x.f[k]).length,0);
  $('kpi').innerHTML=[['Karyawan',P.length],['% Kehadiran',W?(Math.floor(H/W*1000)/10)+'%':'-'],['Hari wajib',W],['Hadir',H],...['abs','late','early','off'].map(k=>[ST[k],n(k),k])].map(([t,v,k])=>`<div class="k" data-s="${k||''}">${t}<b>${v}</b></div>`).join('');
- $('info').textContent=`${$('src').textContent} 路 Periode ${$('from').value} s/d ${$('to').value} 路 data terakhir ${D.last} 路 Status: ${label('st')} 路 % kehadiran: ${label('pct')}`;
+ $('info').textContent=`${warn()}${$('src').textContent} · Periode ${$('from').value} s/d ${$('to').value} · data terakhir ${D.last} · Status: ${label('st')} · % kehadiran: ${label('pct')}`;
  $('grp').hidden=!!tab;$('tb').parentNode.hidden=tab==2;$('chart').innerHTML='';
  if(tab==2)return chart(P);
  let cols,data;
@@ -170,6 +170,13 @@ function render(all){
   const c=cols[i],p=r.p,cls=[c[2]?'c':'',c[3]=='p'&&p.pct!=null?'p'+band(p.pct):'',p&&(flag(p,c)||!i&&Object.values(COL.late).some(c=>flag(p,c)))?'w1':''].join(' ');
   return`<td class="${cls}"${c[2]?` data-n="${esc(r.name)}" data-s="${c[2]=='all'?'':c[2]}"`:''}>${esc(c[3]=='d'?dur(v):c[3]=='p'&&v!='-'?v+'%':v)}</td>`}).join('')+'</tr>').join('')+(data.length?'':'<tr><td colspan="4">Tidak ada data</td></tr>')+'</tbody>';
 }
+function warn(){
+ if(!D.diag)return 'PERHATIAN: Code.gs belum diperbarui (deploy Versi baru). ';
+ const bad=D.diag.filter(d=>!d.found);
+ if(!D.diag.length)return 'PERHATIAN: sheet "SHIFT SC 2026/2027" tidak ditemukan. ';
+ if(bad.length)return 'PERHATIAN: jadwal tidak terbaca di '+bad.map(d=>d.sheet+' ['+d.peek+']').join('; ')+'. ';
+ return Object.keys(D.sched).length?'':'PERHATIAN: tidak ada jadwal shift untuk periode ini. ';
+}
 function chart(P){
  const M={pct:['% Hadir',p=>p.pct||0],abs:['Tidak hadir (hari)',p=>p.w-p.h],late:['Total telat',p=>p.late],early:['Total pulang awal',p=>p.early],off:['OT di luar jadwal',p=>p.a.filter(x=>x.f.off).length]};
  const f=M[metric][1],list=[...P].sort((a,b)=>metric=='pct'?f(a)-f(b):f(b)-f(a)).slice(0,sel.name.size?200:15),top=metric=='pct'?100:Math.max(1,...list.map(f));
@@ -178,7 +185,7 @@ function chart(P){
  $('metric').onchange=e=>{metric=e.target.value;render()};
 }
 async function load(){
- $('info').textContent='鈴� Memuat data鈥�';
+ $('info').textContent='⏳ Memuat data…';
  try{
   const j=await(await fetch(API+'?'+new URLSearchParams({from:$('from').value,to:$('to').value,key:$('key').value}))).json();
   if(j.error)throw Error(j.error);j.ket||=[];if(!j.master)throw Error('Code.gs belum diperbarui (deploy Versi baru)');
