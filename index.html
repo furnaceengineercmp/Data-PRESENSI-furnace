@@ -99,7 +99,7 @@ function build(){
   const base=e.crew;
   for(let t=ms(from);t<=ms(to);t+=864e5){
    const d=new Date(t).toISOString().slice(0,10),r=e.by[d];
-   const sp=D.special.filter(s=>s.name==key&&(!s.from||d>=s.from)&&(!s.until||d<=s.until)).pop();
+   const sp=D.special.filter(s=>same(s.name,e)&&(!s.from||d>=isoD(s.from))&&(!s.until||d<=isoD(s.until))).pop();
    const crew=sp?crewOf(sp.moved&&sp.to?sp.to:sp.shift)||base:base;
    const plan=crew=='Steady'?(D.holidays[d]||(new Date(t).getUTCDay()==0&&Math.round((t-ms($('off').value))/864e5)%14==0)?'O':'SD'):(D.sched[crew]||{})[d]||'';
    if(!r&&(plan=='O'||!plan||d>end))continue;
@@ -152,7 +152,7 @@ function render(all){
  const rows=P.flatMap(p=>p.a).filter(x=>(!min||x.late>=min)&&(!sel.st.size||[...sel.st].some(k=>x.f[k])));
  const W=P.reduce((s,p)=>s+p.w,0),H=P.reduce((s,p)=>s+p.h,0),n=k=>P.reduce((s,p)=>s+p.a.filter(x=>x.f[k]).length,0);
  $('kpi').innerHTML=[['Karyawan',P.length],['% Kehadiran',W?(Math.floor(H/W*1000)/10)+'%':'-'],['Hari wajib',W],['Hadir',H],...['abs','late','early','off'].map(k=>[ST[k],n(k),k])].map(([t,v,k])=>`<div class="k" data-s="${k||''}">${t}<b>${v}</b></div>`).join('');
- $('info').textContent=`${warn()}${$('src').textContent} · Periode ${$('from').value} s/d ${$('to').value} · data terakhir ${D.last} · Status: ${label('st')} · % kehadiran: ${label('pct')}`;
+ $('info').textContent=`${lost()}${warn()}${$('src').textContent} · Periode ${$('from').value} s/d ${$('to').value} · data terakhir ${D.last} · Status: ${label('st')} · % kehadiran: ${label('pct')}`;
  $('grp').hidden=!!tab;$('tb').parentNode.hidden=tab==2;$('chart').innerHTML='';
  if(tab==2)return chart(P);
  let cols,data;
@@ -169,6 +169,14 @@ function render(all){
  $('tb').innerHTML='<thead><tr><th>No</th>'+cols.map((c,i)=>`<th data-i="${i}">${c[0]}</th>`).join('')+'</tr></thead><tbody>'+data.slice(0,all?1e9:500).map((r,j)=>`<tr><td>${j+1}</td>`+r.v.map((v,i)=>{
   const c=cols[i],p=r.p,cls=[c[2]?'c':'',c[3]=='p'&&p.pct!=null?'p'+band(p.pct):'',p&&(flag(p,c)||!i&&Object.values(COL.late).some(c=>flag(p,c)))?'w1':''].join(' ');
   return`<td class="${cls}"${c[2]?` data-n="${esc(r.name)}" data-s="${c[2]=='all'?'':c[2]}"`:''}>${esc(c[3]=='d'?dur(v):c[3]=='p'&&v!='-'?v+'%':v)}</td>`}).join('')+'</tr>').join('')+(data.length?'':'<tr><td colspan="4">Tidak ada data</td></tr>')+'</tbody>';
+}
+const norm=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const isoD=s=>{const m=String(s).match(/^(\d\d?)\/(\d\d?)\/(\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:s};
+const same=(n,e)=>norm(n)==norm(e.name)||norm(n)==norm(e.nip);
+function lost(){
+ const all=[...D.master.map(m=>({nip:m[0],name:m[1]})),...D.rows.map(r=>({nip:r[0],name:r[1]}))];
+ const bad=D.special.filter(s=>!all.some(e=>same(s.name,e))).map(s=>s.name);
+ return bad.length?'PERHATIAN: nama di sheet Data khusus tidak ditemukan: '+bad.join(', ')+'. ':'';
 }
 function warn(){
  if(!D.diag)return 'PERHATIAN: Code.gs belum diperbarui (deploy Versi baru). ';
